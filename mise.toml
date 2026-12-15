@@ -8,7 +8,7 @@ actionlint = "1.7.12"
 "go:go.uber.org/nilaway/cmd/nilaway" = "v0.0.0-20261223161700-00f5cfdb2c05"
 "go:github.com/joelanford/go-apidiff" = "0.8.4"
 "go:github.com/go-gremlins/gremlins/cmd/gremlins" = "0.10.2"
-"pipx:specify-cli" = "1.4.2"
+"pipx:specify-cli" = "1.5.1"
 node = "26"
 # Installed through node's npm backend. `make lint-markdown` and CI both run it.
 "npm:markdownlint-cli" = "0.50.1"
