@@ -376,7 +376,7 @@ func TestCollectFlagsEnum(t *testing.T) {
 }
 
 func TestCollectFlagsExample(t *testing.T) {
-	newTree := func(t *testing.T) (*cobra.Command, *cobra.Command) {
+	newTree := func(t *testing.T) *cobra.Command {
 		t.Helper()
 		root := &cobra.Command{Use: "app", RunE: noopRunE}
 		root.PersistentFlags().String("region", "us", "region")
@@ -400,7 +400,7 @@ func TestCollectFlagsExample(t *testing.T) {
 				t.Fatalf("AddFlagExample(%s): %v", declared.flag, err)
 			}
 		}
-		return root, child
+		return child
 	}
 	exampleOf := func(cmd *cobra.Command, name string) string {
 		for _, flag := range CollectFlags(cmd) {
@@ -412,7 +412,7 @@ func TestCollectFlagsExample(t *testing.T) {
 		return ""
 	}
 
-	_, child := newTree(t)
+	child := newTree(t)
 	if got := exampleOf(child, "n"); got != "5" {
 		t.Fatalf("n Example = %q, want 5", got)
 	}
@@ -436,7 +436,7 @@ func TestCollectFlagsExample(t *testing.T) {
 	}
 	for _, tc := range failClosed {
 		t.Run(tc.name, func(t *testing.T) {
-			_, child := newTree(t)
+			child := newTree(t)
 			child.Flags().Lookup(tc.flag).Annotations[exampleAnnotationKey] = tc.annotation
 			if got := exampleOf(child, tc.flag); got != "" {
 				t.Fatalf("Example = %q, want empty for a malformed annotation", got)
