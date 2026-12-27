@@ -7,6 +7,12 @@ on:
   push:
     branches: [main]
 
+# A new push replaces a PR's older runs. Pushes to main key on the commit, so
+# every main commit keeps its own result.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
