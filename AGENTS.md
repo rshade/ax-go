@@ -487,6 +487,25 @@ original and compares.
   update the compatibility matrix in `README.md` → `## Compatibility`. See
   [`CONTRIBUTING.md`](CONTRIBUTING.md) for the full update process.
 
+### Milestones
+
+Each planned release has one GitHub milestone, named after its tag. The split
+follows Principle XI and the release-please bump rules:
+
+- **Bug-fix release (`v0.X.Y`, a patch):** file a `fix` against the next patch
+  milestone. Nothing that needs a `feat` commit belongs here, because one `feat`
+  turns the release into a minor.
+- **Feature release (`v0.X.0`, a minor):** file features and breaking changes
+  against the next minor milestone.
+- **`Future Enhancements`:** nice-to-have work, and items that wait on demand or
+  a decision. It has no due date and never closes.
+
+Every open issue has a milestone, except those labeled `roadmap/exclude`, and
+its `ROADMAP.md` entry names the same one. Give a release milestone a one-line
+description and a month-end due date. When its tag ships, move unfinished issues
+to the next matching milestone and close it. release-please picks the real
+version from the commits, so if it cuts a different one, rename the milestone.
+
 ### Spec Kit Phase Commits
 
 Each spec-artifact phase (`/speckit-specify`, `-clarify`, `-checklist`, `-plan`,
