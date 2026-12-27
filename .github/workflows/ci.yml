@@ -165,23 +165,8 @@ jobs:
       - name: Sync pinned toolchain
         run: mise install
 
-      # The golangci-lint cache persists as a host volume, whose facts are
-      # only valid for the linter version and config that computed them —
-      # stale cross-generation facts produce false positives, not misses.
-      # Wipe the volume's contents (never the directory: it is the bind
-      # mount point, and unlinking it fails with EBUSY) when mise.toml or
-      # .golangci.yml changes.
-      - name: Invalidate lint cache across tool or config generations
-        run: |
-          set -euo pipefail
-          cache=$HOME/.cache/golangci-lint
-          stamp=$cache/.config-stamp
-          want=$(cat mise.toml .golangci.yml | sha256sum | cut -c1-16)
-          if [ "$(cat "$stamp" 2>/dev/null || true)" != "$want" ]; then
-            mkdir -p "$cache"
-            find "$cache" -mindepth 1 -delete
-            printf '%s' "$want" > "$stamp"
-          fi
+      - name: Select lint cache
+        uses: ./.github/actions/lint-cache
 
       - name: Run golangci-lint
         run: golangci-lint run --timeout=5m
@@ -219,18 +204,8 @@ jobs:
       - name: Sync pinned toolchain
         run: mise install
 
-      # Same stamp-file invalidation as the lint job above, same reasons.
-      - name: Invalidate lint cache across tool or config generations
-        run: |
-          set -euo pipefail
-          cache=$HOME/.cache/golangci-lint
-          stamp=$cache/.config-stamp
-          want=$(cat mise.toml .golangci.yml | sha256sum | cut -c1-16)
-          if [ "$(cat "$stamp" 2>/dev/null || true)" != "$want" ]; then
-            mkdir -p "$cache"
-            find "$cache" -mindepth 1 -delete
-            printf '%s' "$want" > "$stamp"
-          fi
+      - name: Select lint cache
+        uses: ./.github/actions/lint-cache
 
       - name: Run golangci-lint
         run: golangci-lint run --timeout=5m --build-tags=${{ matrix.tags }}
