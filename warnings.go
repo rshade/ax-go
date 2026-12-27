@@ -5,6 +5,8 @@ import (
 	"context"
 	"io"
 
+	"github.com/spf13/cobra"
+
 	"github.com/rshade/ax-go/contract"
 )
 
@@ -32,6 +34,25 @@ func warningStateFrom(ctx context.Context) *warningState {
 	return state
 }
 
+// hold marks the run strict and buffers cmd's stdout until flush. Only the
+// first call per run takes effect: a subcommand hook may call its parent's
+// hook, which runs Execute's setup twice, and a second hold would take the
+// first buffer for the real writer and lose the payload.
+func (s *warningState) hold(cmd *cobra.Command) {
+	if s == nil || s.buf != nil {
+		return
+	}
+	s.strict = true
+	// OutOrStdout walks to the parent when this command has no writer of its
+	// own. Remember that so restore clears the local writer instead of pinning
+	// this call's parent writer onto the command.
+	held := holdStdout(cmd)
+	s.real = cmd.OutOrStdout()
+	s.buf = &bytes.Buffer{}
+	cmd.SetOut(s.buf)
+	s.release = held.restore
+}
+
 // restoreOut returns a command stdout writer that --strict replaced.
 func (s *warningState) restoreOut() {
 	if s == nil || s.release == nil {
@@ -39,6 +60,21 @@ func (s *warningState) restoreOut() {
 	}
 	s.release()
 	s.release = nil
+}
+
+// flush writes held stdout to the writer --strict replaced and returns that
+// writer's error unchanged. A short write is io.ErrShortWrite. When nothing was
+// held or written, it does not touch the writer, so a command that printed
+// nothing cannot fail on a stdout it never used.
+func (s *warningState) flush() error {
+	if s == nil || s.buf == nil || s.real == nil || s.buf.Len() == 0 {
+		return nil
+	}
+	n, err := s.real.Write(s.buf.Bytes())
+	if err == nil && n < s.buf.Len() {
+		return io.ErrShortWrite
+	}
+	return err
 }
 
 // WithWarnings returns env with warnings in caller order. A blank code or

@@ -86,6 +86,10 @@ find `warnings_as_errors` among the known codes.
   `--strict=<level>` form.
 - Under `--strict`, stdout is held until the command returns, then either
   released (no warnings) or discarded (warnings or a returned error).
+- If releasing held stdout fails, the run fails with the envelope and exit
+  code a command gets for returning that write error. A partial write that
+  reports no error fails as `internal_error`, exit 1. A command that wrote
+  nothing has nothing to release, so it cannot fail this way (#351).
 - Streaming many payloads is out of scope. Strict mode sees the last
   set of warnings the command attached in that run.
 

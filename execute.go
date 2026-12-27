@@ -1,7 +1,6 @@
 package ax
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -218,31 +217,43 @@ func Execute(ctx context.Context, root *cobra.Command, opts ...ExecuteOption) in
 
 // finishCommand maps the command result to an exit code. A returned error
 // wins. With --strict and at least one kept warning, stdout stays empty and
-// the process exits 2. Otherwise held stdout is flushed to the real writer.
+// the process exits 2. Otherwise held stdout is flushed to the real writer; a
+// failed or short flush is reported as if the command had returned the write
+// error itself.
 func finishCommand(ctx context.Context, span trace.Span, root *cobra.Command, cfg executeConfig) int {
 	if executeErr := root.ExecuteContext(ctx); executeErr != nil {
-		span.SetStatus(codes.Error, executeErr.Error())
-		axErr := normalizeExecuteError(root.Context(), root.Name(), cfg.version, executeErr)
-		_ = WriteError(cfg.stderr, axErr)
-		return axErr.ExitCode()
+		return failCommand(root.Context(), span, root.Name(), cfg, executeErr.Error(), executeErr)
 	}
 
 	state := warningStateFrom(root.Context())
 	if state != nil && state.strict && len(state.warnings) > 0 {
-		span.SetStatus(codes.Error, contract.ErrorCodeWarningsAsErrors)
 		escalated := NewError(root.Context(), contract.ErrorCodeWarningsAsErrors, "warnings escalated by --strict",
 			WithErrorExitCode(ExitValidation),
 			WithActionableFix("rerun without --strict to keep the success envelope"),
 			WithErrorContext(map[string]any{"warnings": state.warnings}),
 		)
-		axErr := normalizeExecuteError(root.Context(), root.Name(), cfg.version, escalated)
-		_ = WriteError(cfg.stderr, axErr)
-		return axErr.ExitCode()
+		return failCommand(root.Context(), span, root.Name(), cfg, contract.ErrorCodeWarningsAsErrors, escalated)
 	}
-	if state != nil && state.buf != nil && state.real != nil {
-		_, _ = state.real.Write(state.buf.Bytes())
+	if flushErr := state.flush(); flushErr != nil {
+		return failCommand(root.Context(), span, root.Name(), cfg, flushErr.Error(), flushErr)
 	}
 	return ExitSuccess
+}
+
+// failCommand records spanStatus on the root span, writes err to stderr as one
+// envelope, and returns the exit code err maps to.
+func failCommand(
+	ctx context.Context,
+	span trace.Span,
+	tool string,
+	cfg executeConfig,
+	spanStatus string,
+	err error,
+) int {
+	span.SetStatus(codes.Error, spanStatus)
+	axErr := normalizeExecuteError(ctx, tool, cfg.version, err)
+	_ = WriteError(cfg.stderr, axErr)
+	return axErr.ExitCode()
 }
 
 // rebindCommandContexts makes Execute's decorated context authoritative for
@@ -361,18 +372,7 @@ func wrapCommandPersistentPreRun(cmd *cobra.Command, cfg executeConfig) {
 		ctx = WithApproval(ctx, approval)
 		ctx = WithIdempotencyKey(ctx, idempotencyKey)
 		if strict {
-			if state := warningStateFrom(ctx); state != nil {
-				state.strict = true
-				// OutOrStdout walks to the parent when this command has no
-				// writer of its own. Remember that so restore clears the
-				// local writer instead of pinning this call's parent writer
-				// onto the command.
-				held := holdStdout(invoked)
-				state.real = invoked.OutOrStdout()
-				state.buf = &bytes.Buffer{}
-				invoked.SetOut(state.buf)
-				state.release = held.restore
-			}
+			warningStateFrom(ctx).hold(invoked)
 		}
 		invoked.SetContext(ctx)
 		trace.SpanFromContext(ctx).SetName(invoked.CommandPath())
