@@ -17,7 +17,7 @@ require (
 	go.opentelemetry.io/otel/sdk v1.47.0
 	go.opentelemetry.io/otel/trace v1.47.0
 	go.opentelemetry.io/proto/otlp v1.12.0
-	golang.org/x/perf v0.0.0-20261117185222-4febdb082b2c
+	golang.org/x/perf v0.0.0-20261209194708-331cfee220ce
 	golang.org/x/tools v0.54.0
 	google.golang.org/grpc v1.86.0
 	google.golang.org/protobuf v1.36.12
