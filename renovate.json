@@ -2,5 +2,71 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "config:recommended"
+  ],
+  "postUpdateOptions": [
+    "gomodTidy"
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Minimum Go version in the README compatibility table",
+      "managerFilePatterns": [
+        "/^README\\.md$/"
+      ],
+      "matchStrings": [
+        "\\| v0\\.x \\(current\\)\\s+\\| (?<currentValue>\\d+\\.\\d+\\.\\d+)"
+      ],
+      "depNameTemplate": "go",
+      "datasourceTemplate": "golang-version"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "Renovate skips the go directive by default; Validation requires it to match mise.toml",
+      "matchManagers": [
+        "gomod"
+      ],
+      "matchFileNames": [
+        "go.mod"
+      ],
+      "matchDepTypes": [
+        "golang"
+      ],
+      "rangeStrategy": "bump"
+    },
+    {
+      "description": "mise.toml, go.mod and README.md must move together",
+      "matchDepNames": [
+        "go"
+      ],
+      "groupName": "go toolchain"
+    },
+    {
+      "description": "The SDK, contrib and proto modules pin each other",
+      "matchManagers": [
+        "gomod"
+      ],
+      "matchPackageNames": [
+        "go.opentelemetry.io/**"
+      ],
+      "groupName": "opentelemetry"
+    },
+    {
+      "description": "Adjacent mise.toml lines conflict when bumped separately",
+      "matchManagers": [
+        "mise"
+      ],
+      "matchDepNames": [
+        "!go"
+      ],
+      "groupName": "dev tools"
+    },
+    {
+      "description": "Docs updates share one lockfile",
+      "matchFileNames": [
+        "docs/**"
+      ],
+      "groupName": "docs site"
+    }
   ]
 }

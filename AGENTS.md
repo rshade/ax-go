@@ -403,6 +403,19 @@ and CI's `validate` job fail closed if they disagree. `mise.toml` also pins
 `specify-cli` (the Spec Kit CLI backing the `speckit-*` workflow commands)
 via the `pipx:` backend; it is a local dev-only tool no CI job installs.
 
+### Dependency Updates
+
+`renovate.json` groups updates that only pass CI together: the Go toolchain
+(`mise.toml`, the root `go.mod`, and the README compatibility table),
+OpenTelemetry, the `mise.toml` dev tools, and the docs lockfile. It also runs
+`go mod tidy`.
+
+One step stays manual. When an OpenTelemetry bump fails
+`TestTelemetryResource`, change the `semconv` import in
+`internal/telemetry/telemetry.go` to the version the new SDK's `resource`
+package imports. A mismatch makes `resource.Merge` report a schema URL conflict,
+and spans lose the `telemetry.sdk.*` attributes.
+
 ### Build Configurations (tagged toolchain)
 
 Two negative build constraints, `ax_no_otlp` and `ax_no_grpc`, let a consumer
