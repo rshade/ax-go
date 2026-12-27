@@ -16,7 +16,9 @@ The command writes its own stdout. The runner therefore keeps a
 per-execution warning list on the context and, only when `--strict` is
 set, holds stdout until the command returns. Warnings present: discard
 the hold and write `warnings_as_errors` to stderr. No warnings: release
-the hold. A returned error still wins and the hold is discarded.
+the hold. A returned error still wins and the hold is discarded. A
+failed release is handled as if the command had returned the write error,
+because the command itself can no longer see it (#351).
 
 The last `WithWarnings` call in the run is the list `--strict` sees.
 Streaming repeated payloads is out of scope.
