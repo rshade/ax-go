@@ -1,0 +1,20 @@
+name: Select golangci-lint cache
+description: Point golangci-lint at a cache directory keyed by linter version and config.
+
+# Cached facts are only valid for the linter version and config that computed
+# them. Lint jobs run in parallel on one shared host volume, so wiping it on a
+# change deletes files under another running job. Each generation gets its own
+# directory instead, and generations unused for 14 days are pruned.
+runs:
+  using: composite
+  steps:
+    - name: Select cache generation
+      shell: bash
+      run: |
+        set -euo pipefail
+        root=$HOME/.cache/golangci-lint
+        generation=$(cat mise.toml .golangci.yml | sha256sum | cut -c1-16)
+        mkdir -p "$root/$generation"
+        touch "$root/$generation"
+        find "$root" -mindepth 1 -maxdepth 1 ! -name "$generation" -mtime +14 -exec rm -rf {} +
+        echo "GOLANGCI_LINT_CACHE=$root/$generation" >> "$GITHUB_ENV"
