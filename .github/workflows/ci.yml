@@ -122,8 +122,11 @@ jobs:
     # measured last run are comparable to head numbers measured this run,
     # so each PR only pays for measuring head (~half the hosted-era 12
     # minutes) except the first run after each main push.
+    # The perf runner registers with --no-default-labels, so `perf` is its
+    # only label: any job asking for [self-hosted, linux, x64] would
+    # otherwise land on it too, which is how it once filled its disk.
     if: github.event_name == 'pull_request'
-    runs-on: [self-hosted, linux, x64, perf]
+    runs-on: [perf]
     container:
       image: ghcr.io/rshade/ci-ax-go:latest
       volumes:
