@@ -10,7 +10,7 @@
 All open items are filed as GitHub issues and carry `roadmap/*` + `effort/*`
 labels synced to the sections below. Level-of-effort indicators: `[S]` Small
 (1-2h), `[M]` Medium (½-1d), `[L]` Large (multi-day). release-please is live:
-`v0.0.1`–`v0.9.0` have been cut automatically with generated `CHANGELOG.md`
+`v0.0.1`–`v0.10.0` have been cut automatically with generated `CHANGELOG.md`
 entries; the `v0.1.0` output contracts remain frozen.
 
 The governance foundations have all shipped: the stability + deprecation
@@ -64,6 +64,20 @@ follow-up, #285, by hand, stacked on #284's branch. `main`'s CI had been red
 since a Renovate `x/tools` bump left stale `go.sum` hashes; #295 fixed that on
 2026-10-09.
 
+**2026-12-27 sync**: #284, #285, #29, #32, #332, #333, and both quality-gate
+spikes (#233, #234) have closed, which emptied Immediate Focus. `v0.10.0` is
+out and `v0.11.0` is pending in release PR #322. Six adopter-reported issues
+(#298, #331, #351–#354) joined the roadmap, and #351 took the open slot.
+Milestones now follow the finfocus model, one per planned release:
+
+- `v0.11.1` is the next bug-fix release.
+- `v0.12.0` and `v0.13.0` are the next feature releases.
+- `Future Enhancements` holds nice-to-have work and items that wait on demand
+  or a decision.
+
+Every open issue below names its milestone. See "Milestones" in
+[`AGENTS.md`](./AGENTS.md) for the filing rule.
+
 ## Vision
 
 Make every `rshade` Go CLI predictable for LLM agents and ergonomic for humans,
@@ -71,34 +85,55 @@ by owning the cross-cutting primitives once: stream separation, deterministic
 exit codes, the `ax.Error` envelope, `__schema` discoverability, agent-safety
 primitives, and short-lived-process-correct observability.
 
-## Immediate Focus (v0.3.0 — v1.0 readiness & governance)
+## Immediate Focus (v0.11.1 Bug-Fix Release)
 
-Single-WIP per the Promotion Gate (`target_focus_depth: 1`). Two items are in
-flight, one over target: the operator promoted #285 by hand while #284 was in
-review, because #285 stacks directly on #284's branch.
+Single-WIP per the Promotion Gate (`target_focus_depth: 1`).
 
-- [ ] #284 `__schema` `known_codes` omits the config package's runtime error
-  codes [S] — the list grows from 4 to 9 codes. The five `config_*` codes become
-  `contract` constants, and spec 032 records the scope rule. In review as PR
-  #296. *Claimed via `/pick-issue`; recorded by /roadmap sync on 2026-10-09.*
-- [ ] #285 `error_code` values are unregistered string literals, so
-  `known_codes` can drift [M] — give every runtime code a `contract` constant,
-  plus an explicit authoring-time exclusion for `invalid_schema_declaration`.
-  Convert the remaining emit sites (`execute.go`, `confirm.go`, the MCP server,
-  `mcp`, `schema`) and add a source-walking test that fails on any `NewError`
-  code that is not a registered constant. Unblocks #125 and #130. *Promoted
-  from Near-Term by the operator on 2026-10-09 via `/pick-issue 285`, stacked
-  on #284's branch until PR #296 merges.*
+- [ ] #351 `--strict` exits 0 when the stdout write fails [S] — `finishCommand`
+  discards the result of flushing the held buffer, so a full disk or closed
+  pipe reads as success. Return the flush error, or a short write, as an error
+  envelope with the exit code the command gets without `--strict`.
+  *Promoted by /roadmap sync on 2026-12-27 — small fix for a silent false
+  success in the exit-code contract.* *v0.11.1 milestone.*
 
-## Near-Term Vision (v0.3.0 — governance queue)
+## Near-Term Vision (v0.11.1 – v0.13.0)
 
+- [ ] #354 `mcp-server` repeats unknown argument names in errors no adopter code
+  can redact [S] — drop the rejected name from the envelope and carry the
+  accepted names instead. Also call an adopter's root `FlagErrorFunc`.
+  *v0.11.1 milestone.*
+- [ ] #298 `mcp-server` over stdio drops the response when stdin closes after a
+  request [S] — affects scripted one-shot use, not interactive clients. Drain
+  in-flight requests, or exit non-zero. *v0.11.1 milestone.*
+- [ ] #331 `ExecuteOption` that maps non-`ax.Error` failures to custom envelopes
+  and exit codes [M] — covers Cobra usage errors and cancellation. New additive
+  public API; replaces a workaround of about 60 lines in `tsacl`.
+  *v0.12.0 milestone.*
+- [ ] #352 `--strict` discards the stdout of a command that returns a verdict
+  error [M] — revisits a stated spec 029 rule so that findings survive a
+  non-zero exit, matching what #333 did for MCP calls. *v0.12.0 milestone.*
+- [ ] #124 Field-level validation detail (`violations`) on the exit-2 error
+  envelope [M] — per-field failure structure so an agent can self-correct input.
+  *v0.12.0 milestone.*
+- [ ] #125 Structured "did you mean" suggestions in the agent-mode error
+  envelope [S] — typo/near-miss command + flag hints as data.
+  *v0.12.0 milestone.*
 - [ ] #122 Dry-run-by-default with `--apply` and declared side-effect class
   [L] — invert the default so mutating commands are safe unless explicitly
   applied. Extends the shipped #13 `--dry-run` guards. *Demoted from
   Immediate Focus on 2026-10-07: a default-inverting public-contract change
-  needs an attended Spec Kit run.*
-**On deck for the next single-WIP promotion:** #234 (mutation-testing
-spike), whose trigger fired on 2026-10-09 and which consumes no lane. #137
+  needs an attended Spec Kit run.* *v0.13.0 milestone.*
+- [ ] #353 Map positional arguments to MCP tool inputs [L] — a declaration such
+  as `DeclarePositional` that lets the live server expose commands it now skips,
+  and makes the static and live tool lists agree. *v0.13.0 milestone.*
+- [ ] #126 Scope `__schema` output to a command subtree via positional path
+  [M] — emit only the relevant slice of the command tree. *v0.13.0 milestone.*
+- [ ] #127 Surface Cobra deprecation markers in `__schema` and MCP metadata
+  [S] — carry `//Deprecated:` status into the machine contract.
+  *v0.13.0 milestone.*
+
+**On deck for the next single-WIP promotion:** #354 and #298 finish
+`v0.11.1`, then #352, which touches the same `finishCommand` path as #351. #137
 (declare per-command MCP elicitation points) is epic-eligible now that its
 parent #121 has shipped, but its `roadmap-meta trigger-pending:
 issue-121-shipped` field is stale. Clear it before treating #137 as ready.
@@ -112,6 +147,7 @@ issue-121-shipped` field is stale. Clear it before treating #137 as ready.
   keeping output constitutionally strict. Widens the input contract beyond
   Hujson, so it is governed through a Spec Kit feature **and** a Constitution
   Principle V amendment. Reuse existing parsers, not hand-rolled dialects.
+  *Future Enhancements milestone.*
 
 ### AX surface enhancements
 
@@ -121,16 +157,18 @@ in-scope gaps that deepen the machine-contract half of AX.*
 
 - [ ] #30 Envelope runtime trust signals [M] — `side_effects_performed`,
   `idempotency_replayed`, `requires_confirmation` (human handoff). Extends the
-  now-shipped #13 `--dry-run` guards.
+  now-shipped #13 `--dry-run` guards. *Future Enhancements milestone.*
 - [ ] #31 Agent-acceptance test harness [M] — drive the CLI as an agent would
   (parse `__schema` → invoke → assert envelope). Folds into #15.
+  *Future Enhancements milestone.*
 - [ ] #66 doccover: cross-validate `requiredSymbols` against pkg.go.dev
   `/v1beta/symbols` [M] — catch doc-coverage baseline drift against the live
-  published symbol set.
+  published symbol set. *Future Enhancements milestone.*
 - [ ] #67 mcp-server: enrich MCP tool descriptions with pkg.go.dev module
   metadata [M] — deepen `__schema --as=mcp` output so wrapped tools carry richer
   agent-facing descriptions (synopsis, vuln summary, version status). Builds on
   the now-shipped #10 wrapper; *blocked on pkg.go.dev `v1` stable API.*
+  *Future Enhancements milestone.*
 
 ### Agent-contract deepening (new — 2026-07-19)
 
@@ -140,54 +178,41 @@ machine-contract half of AX (discoverability, error detail, agent-safety) and
 route through a Spec Kit feature — plus a Constitution amendment where they add
 a runtime contract.*
 
-- [ ] #124 Field-level validation detail (`violations`) on the exit-2 error
-  envelope [M] — per-field failure structure so an agent can self-correct input.
-- [ ] #125 Structured "did you mean" suggestions in the agent-mode error
-  envelope [S] — typo/near-miss command + flag hints as data.
-- [ ] #126 Scope `__schema` output to a command subtree via positional path
-  [M] — emit only the relevant slice of the command tree.
-- [ ] #127 Surface Cobra deprecation markers in `__schema` and MCP metadata
-  [S] — carry `//Deprecated:` status into the machine contract.
 - [ ] #128 Sensitive-flag marking with guaranteed redaction in schema, logs,
   and envelopes [M] — one declaration, redacted everywhere (ties to the no-PII
-  guardrail).
+  guardrail). *Future Enhancements milestone.*
 - [ ] #129 Agent-facing `--timeout` flag + expected-duration schema hints [M]
   — bounded execution with a declared budget agents can plan around.
+  *Future Enhancements milestone.*
 - [ ] #130 Structured error envelope + deterministic exit on SIGTERM/SIGINT
   [M] — signal handling that still emits a clean `ax.Error` and a stable code.
+  *Future Enhancements milestone.*
 - [ ] #131 Output budget: `--fields` projection, `--limit`/`--cursor`
   pagination, `truncated`/`next_cursor` envelope [L] — bound unbounded result
-  sets without breaking determinism.
+  sets without breaking determinism. *Future Enhancements milestone.*
 - [ ] #132 Cross-environment determinism principle + audit + `testutil` helper
   [S] — pin byte-identical output across hosts, not just across runs.
+  *Future Enhancements milestone.*
 - [ ] #133 Structured NDJSON progress events on `stderr` with MCP
   `progressToken` mapping [M] — machine-readable progress that bridges to MCP.
+  *Future Enhancements milestone.*
 - [ ] #134 `__selftest` read-only probe (version, config validity, dependency
   reachability) [M] — a safe pre-flight an agent can call before real work.
+  *Future Enhancements milestone.*
 - [ ] #135 `resume_token` envelope convention for checkpointable multi-step
   commands [S] — resumability signal without persisting state in `ax-go`.
+  *Future Enhancements milestone.*
 - [ ] #136 Static auth-preflight metadata in `__schema` (contract-declared
   CLAIM) [M] — declare required auth up front; mechanics still delegated.
+  *Future Enhancements milestone.*
 - [ ] #137 Declare per-command MCP elicitation points (contract-first) [M] —
   schema-declared prompts the MCP layer can drive.
-
-### Quality gates & slop detection (new — 2026-09-08)
-
-*Filed from a Go slop-detection audit. #229, #230, and #231 shipped
-2026-10-08, and #232 shipped 2026-10-09. The two spikes remain. #234's trigger
-("run after #229 and #232 land") has now fully fired.*
-
-- [ ] #233 NilAway periodic sweep for interprocedural nil-flow findings —
-  **spike**, `timebox/1d`. Deliverable: triaged first-run findings plus a
-  sweep-cadence decision; deliberately not a CI gate.
-- [ ] #234 Mutation-testing spike against `covercheck`'s coverage floor —
-  **spike**, `timebox/1d`. Deliverable: an adopt / revisit / drop verdict on
-  whether the floors measure assertion, not just execution.
+  *Future Enhancements milestone.*
 
 ### v1.0 readiness & governance
 
 - [ ] #24 Supply chain: SBOM + signed releases [M] — CycloneDX SBOM and cosign
-  keyless signing on release artifacts.
+  keyless signing on release artifacts. *Future Enhancements milestone.*
 
 ### Recurring maintenance
 
@@ -205,16 +230,14 @@ a runtime contract.*
 
 ### 2026-Q4
 
-- [x] #32 Build-time `llms.txt` generation. `ax.GenerateLLMsTxt` writes the
-  document from the reflected command tree plus a curated opening and link
-  list. `examples/integration` commits the file. There is no `cmd/` binary:
-  a module-level tool cannot see an adopter's command tree. No runtime
-  adapter. Recorded 2026-10-28. [L]
-- [x] #29 Static agent-discovery artifact (`llms.txt`) — emit vs delegate.
-  Decision recorded in Constitution Principle III (v1.3.0): build-time
-  generation stays in the library, publication stays with the adopting CLI,
-  and no runtime adapter is added. No ADR. The generator shipped as #32.
-  Recorded 2026-10-27. [M]
+- [x] #332 `mcp.ExcludeFlag` per-flag MCP exclusion. Closed 2026-11-20. [M]
+- [x] #333 MCP calls keep command stdout on non-zero exit. Closed 2026-11-17. [M]
+- [x] #32 Build-time `llms.txt` generation via `ax.GenerateLLMsTxt`. Closed 2026-10-28. [L]
+- [x] #29 Decision: generate `llms.txt` here, publish in the adopting CLI. Closed 2026-10-28. [M]
+- [x] #234 Spike: monthly `gremlins` mutation sweep adopted, report-only. Closed 2026-10-28.
+- [x] #233 Spike: monthly NilAway sweep adopted, report-only. Closed 2026-10-28.
+- [x] #285 Register every runtime `error_code` as a `contract` constant. Closed 2026-10-19. [M]
+- [x] #284 `__schema` `known_codes` includes the config error codes. Closed 2026-10-11. [S]
 - [x] #232 `slopcheck` gate for struct fields assigned but never read. Closed 2026-10-09. [M]
 - [x] #270 Live `mcp-server` serves declared prompts, resources, instructions. Closed 2026-10-08. [L]
 - [x] #28 Per-flag `__schema` enums, examples, and capability classes. Closed 2026-10-08. [M]
